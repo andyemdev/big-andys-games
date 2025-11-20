@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Big Andy's Asteroids</title>
+	<link rel="icon" type="image/png" href="favicon.png">
+    <style>
+        body {
+            background-color: #222;
+            color: white;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin: 0;
+            padding: 0;
+			overflow: hidden;
+        }
+
+        h1 {
+            font-size: 50px;
+            margin-top: 0px;
+            margin-bottom: -10px;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 10px;
+			position: relative;
+        }
+		#homeLink {
+			position: absolute;
+			left: 10px;
+			top: 10px;
+			width: 50px;
+			height: 50px;
+		}
+		#homeLink img {
+			width: 75px;
+			height: 75px;
+		}
+
+        h2 {
+            margin-bottom: 20px;
+        }
+
+        #hud {
+            display: flex;
+            justify-content: center;
+        }
+
+        #spacer {
+            margin-left: 10px;
+            margin-right: 10px;
+        }
+
+        #box {
+            position: relative;
+            width: 75vh;
+            height: 75vh;
+            margin: 0 auto;
+            background-color: #333;
+        }
+
+        .tile {
+            width: 6vh;
+            height: 6vh;
+            border: none;
+            cursor: pointer;
+            color: white;
+            font-weight: bold;
+            font-size: 30px;
+            transition: background-color 0.2s, transform 0.1s;
+            background-color: #666666;
+        }
+        .player {
+            border: none;
+            cursor: pointer;
+            color: white;
+            font-weight: bold;
+            font-size: 30px;
+            transition: background-color 0.2s, transform 0.1s;
+            background-color: transparent;
+            border-radius: 50%;
+        }
+		.player img {
+            border-radius: 50%;
+			width: 6vh;
+			height: 6vh;
+		}
+        .bullet {
+            border: none;
+            cursor: pointer;
+            color: white;
+            font-weight: bold;
+            font-size: 50px;
+            transition: background-color 0.2s, transform 0.1s;
+            background-color: transparent;
+        }
+		.bullet img {
+			height: 25px;
+			width: 25px;
+		}
+        .asteroid {
+            color: white;
+			transform-origin: center center;
+            border-radius: 50%;
+        }
+		.asteroid img {
+			transform-origin: center center;
+            border-radius: 50%; //new img code
+		}
+
+        #endBox {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%); 
+            width: 45vw;
+            height: 20vw;
+            background-color: #FFFFFF;
+            color: #000000;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            z-index: 9999;
+        }
+        #endBox h3 {
+            margin: 10px 0;
+        }
+        #endBox h5 {
+            margin: 0px;
+        }
+        #endBox button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+    </style>
+
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script>
+        
+		var player;
+        var score = 0;
+
+        var shotDelay = false;
+        var shotTimer = 200;
+		
+		let gameLoopId;
+		let meteorInterval;
+		
+		let playerImg = new Image();
+        playerImg.src = "player.png";
+        function getPlayer() {
+            return playerImg.complete && playerImg.naturalWidth > 0;
+        }
+
+		const bulletImg = new Image();
+        bulletImg.src = 'bullet.png';
+        function getBullet() {
+            return bulletImg.complete && bulletImg.naturalWidth > 0;
+        }
+
+		let asteroidImg = new Image();
+        asteroidImg.src = "meteor01.png";
+        function getAsteroid() {
+            return asteroidImg.complete && asteroidImg.naturalWidth > 0;
+        }
+
+		$(init);
+		
+		function init() {
+		
+			if (gameLoopId) cancelAnimationFrame(gameLoopId);
+			gameLoopId = requestAnimationFrame(gameLoop);
+			if (meteorInterval) clearInterval(meteorInterval);
+			meteorInterval = setInterval(spawnMeteor, meteorSpawnRate);
+            $("#endBox").css("display", "none");
+
+            player = { x: 0, y: 0, rot: 0, div: makeDiv("player")};
+
+            if (getPlayer()) {
+				$(player.div).html("<img src='" + playerImg.src + "'>");
+			} else {
+				$(player.div).text("V");
+			}
+			movePlayer(5000, 5000, 0);
+
+            $("#playAgain").click(init);
+		}
+
+        let keys = {};
+
+        document.addEventListener("keydown", function(event) {
+            keys[event.key] = true;
+        });
+
+        document.addEventListener("keyup", function(event) {
+            keys[event.key] = false;
+        });
+
+        function gameLoop() {
+            let dx = 0, dy = 0;
+            let step = 25;
+            let rot = 0;
+            let rotStep = 2;
+
+            if (keys["w"]) dy -= step;
+            if (keys["s"]) dy += step;
+            if (keys["a"]) dx -= step;
+            if (keys["d"]) dx += step;
+
+            if (keys["ArrowLeft"]) rot -= rotStep;
+            if (keys["ArrowRight"]) rot += rotStep;
+
+            movePlayer(dx, dy, rot);
+
+            requestAnimationFrame(gameLoop);
+
+            if (keys["ArrowUp"]) if (!shotDelay) {
+                shoot();
+                shotDelay = true;
+
+                setTimeout(function() {shotDelay = false;}, shotTimer);
+            };
+        }
+
+
+        function movePlayer(addX, addY, addRot) {
+            player.x += addX;
+            player.y += addY;
+			player.rot += addRot;
+			
+			if (player.x > 10000) player.x = 10000;
+			if (player.y > 10000) player.y = 10000;
+			if (player.x < 0) player.x = 0;
+			if (player.y < 0) player.y = 0;
+
+            let vhX = (69/10000) * player.x;
+            let vhY = (69/10000) * player.y;
+
+            player.div.style.transform = `translate(${vhX}vh, ${vhY}vh) rotate(${player.rot}deg)`;
+        }
+
+        function makeDiv(type) {
+            let d = document.createElement("div");
+            d.style.position = "absolute";
+            d.className = type;
+            $("#box").append(d);
+            return d;
+        }
+
+        function shoot() {
+            let maxVel = 100;
+            let negVel = maxVel * -1;
+            let d = { x: player.x, y: player.y, rot: player.rot, div: makeDiv("bullet")};
+
+            let vhX = (69/10000) * d.x;
+            let vhY = (69/10000) * d.y;
+            d.div.style.transform = `translate(${vhX}vh, ${vhY}vh) rotate(${d.rot}deg)`;
+            
+            let dir = { x: 0, y: 0};
+
+            const r = ((d.rot % 360) + 360) % 360;
+
+            if (r <= 180) {
+                dir.y = lerp(maxVel, negVel, r / 180);
+            } else {
+                const progress = (r - 180) / 180;
+                dir.y = lerp(negVel, maxVel, progress);
+            }
+
+            if (r <= 90) {
+                dir.x = lerp(0, negVel, r / 90);
+            } else if (r <= 270) {
+                const progress = (r - 90) / 180;
+                dir.x = lerp(negVel, maxVel, progress);
+            } else {
+                const progress = (r - 270) / 90;
+                dir.x = lerp(maxVel, 0, progress);
+            }
+			
+			if (getBullet()) {
+				$(d.div).html("<img src='" + bulletImg.src + "'>");
+			} else {
+				$(d.div).text("*");
+			}
+
+            function moveBullet() {
+
+                d.x += dir.x;
+                d.y += dir.y;
+                d.rot += 20;
+
+                vhX = (69/10000) * d.x;
+                vhY = (69/10000) * d.y;
+                d.div.style.transform = `translate(${vhX}vh, ${vhY}vh) rotate(${d.rot}deg)`;
+				
+				for (let i = meteors.length - 1; i >= 0; i--) {
+					let m = meteors[i];
+					if (checkCollision(d.div, m.div)) {
+						let addScore;
+						if (m.size == 3) addScore = 20;
+						if (m.size == 2) addScore = 50;
+						if (m.size == 1) addScore = 100;
+						
+						score += addScore;
+						$("#timer").text("score: " + score);
+
+						m.div.remove();
+						m.active = false; 
+						meteors.splice(i, 1);
+						
+                        if (m.size - 1 != 0) {
+						    spawnMeteor(m.size - 1, m.x, m.y, m.rot);
+						    spawnMeteor(m.size - 1, m.x, m.y, m.rot);
+                        }
+
+						d.div.remove();
+						return;
+					}
+				}
+                if (!checkCollision(d.div, $("#box")[0])) {
+                    d.div.remove();
+                    return;
+                }
+
+                requestAnimationFrame(moveBullet);
+            }
+
+            requestAnimationFrame(moveBullet);
+        }
+		
+		let meteors = [];
+		let meteorSpawnRate = 1500;
+		let meteorSpeedMin = 15;
+		let meteorSpeedMax = 40;
+
+        function spawnMeteor(size, locX, locY, rot) {
+			let spawnSide = Math.floor(Math.random() * 4);
+			
+			let m = { x: 0, y: 0, rot: Math.random() * 360, div: makeDiv("asteroid") };
+			
+			m.rot = rot + ((Math.floor(Math.random() * 50)) - 25) || m.rot;
+			
+			m.size = size || 3;
+			$(m.div).css("width", m.size * 35 + "px");
+			$(m.div).css("height", m.size * 35 + "px");
+            $(m.div).css("font-size", m.size * 50 + "px");
+            $(m.div).css("line-height", m.size * 35 + "px");
+			
+			if (getAsteroid()) {
+                $(m.div).html("<img src='" + asteroidImg.src + "'>");
+            } else {
+                $(m.div).html("O")
+            }
+			
+			$(m.div).find("img").css("width", m.size * 35 + "px");
+			$(m.div).find("img").css("height", m.size * 35 + "px");
+
+			if (spawnSide === 0) { m.x = Math.random() * 10000; m.y = -2000; }
+			if (spawnSide === 1) { m.x = 12000; m.y = Math.random() * 10000; }
+			if (spawnSide === 2) { m.x = Math.random() * 10000; m.y = 12000; }
+			if (spawnSide === 3) { m.x = -2000; m.y = Math.random() * 10000; }
+			
+			m.x = locX || m.x;
+			m.y = locY || m.y;
+			
+			let dirX = 5000 - m.x;
+			let dirY = 5000 - m.y;
+			let len = Math.sqrt(dirX * dirX + dirY * dirY);
+
+			dirX /= len;
+			dirY /= len;
+
+			let speed = meteorSpeedMin + Math.random() * (meteorSpeedMax - meteorSpeedMin);
+
+			m.vx = dirX * speed;
+			m.vy = dirY * speed;
+
+			meteors.push(m);
+
+			moveMeteor(m);
+		}
+
+        function moveMeteor(m) {
+			m.active = true;
+			
+			function update() {
+				if (!m.active) return;
+				m.x += m.vx;
+				m.y += m.vy;
+				m.rot += 2;
+
+				let vhX = (69 / 10000) * m.x;
+				let vhY = (69 / 10000) * m.y;
+
+				m.div.style.transform = `translate(${vhX}vh, ${vhY}vh)`;
+                if (getAsteroid()) {
+                    m.div.querySelector('img').style.transform = `rotate(${m.rot}deg)`;
+                }
+
+				if (vhX < -15 || vhX > 85 || vhY < -15 || vhY > 85) {
+					m.div.remove();
+					meteors.splice(meteors.indexOf(m), 1);
+					return;
+				}
+
+				if (checkCollision(m.div, player.div)) {
+					lose();
+					return;
+				}
+
+				requestAnimationFrame(update);
+			}
+			requestAnimationFrame(update);
+		}
+
+		
+		function checkCollision(div1, div2) {
+			const r1 = div1.getBoundingClientRect();
+			const r2 = div2.getBoundingClientRect();
+			
+			return !(
+				r1.right < r2.left ||
+				r1.left > r2.right ||
+				r1.bottom < r2.top ||
+				r1.top > r2.bottom
+			);
+		}
+
+        function spawnEndBox(won) {
+            $("#endBox").css("display", "flex");
+            $("#endBox h5").text($("#timer").text())
+            $("#endBox h3").text(won ? "? You Win! ?" :  "? You Lost! ?");
+        }
+        function win() {
+            spawnEndBox(true);
+        }
+        function lose() {
+            spawnEndBox(false);
+        }
+
+        function lerp(a, b, alpha) {
+            return a + alpha * (b - a);
+        }
+    </script>
+</head>
+<body>
+    <h1><a href="../index.html" id="homeLink"><img src="../home.png"></a>Big Andy's Asteroids</h1>
+    <div id="hud">
+        <h2 id="timer">score: 0</h2>
+    </div>
+    <div id="box"></div>
+    <div id="endBox">
+        <h3>? You Win! ?</h3>
+        <h5> seconds </h5>
+        <button id="playAgain">Play Again</button>
+    </div>
+</body>
+</html>

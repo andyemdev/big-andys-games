@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Big Andy's Games</title>
+	<meta charset="UTF-8">
+	<meta name="description" content="Play free browser games including Snake, Minesweeper, Whack-A-Matt, Wordle, Tic-Tac-Toe, and Connect 4. Big Andy's Games is a fast, fun, and simple gaming site.">
+	<meta name="keywords" content="free games,Big Andy, Andy Em, browser games, online games, snake game, minesweeper, wordle, tic tac toe, connect 4, arcade games, puzzle games, javascript games">
+	<meta name="author" content="Big Andy">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<link rel="icon" type="image/png" href="favicon.png">
+	
+	<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9346408532265853"
+     crossorigin="anonymous"></script>
+	 
+    <style>
+        body {
+            background-color: #222;
+            color: white;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin: 0;
+            padding: 0;
+        }
+
+        h1 {
+            font-size: 50px;
+            margin-top: 0;
+            margin-bottom: 20px;
+        }
+
+        #box {
+			width: 78vw;
+			margin-left: auto;
+			margin-right: auto;
+            display: grid;
+			grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            justify-content: center;
+            align-items: center;
+            gap: 40px;
+            margin-top: 30px;
+        }
+        .grid-break {
+            grid-column: 1 / -1;
+        }
+        .grid-header {
+            grid-column: 1 / -1;
+            text-align: left;
+        }
+        .grid-header h2{
+            margin-bottom: -10px;
+            padding-left: 45px;
+            background-color: #222;
+        }
+
+        .game-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 0;
+        }
+
+        .game-title {
+			color: #FFFFFF;
+            font-size: 20px;
+            margin-bottom: 8px;
+        }
+
+        .game-btn img {
+            width: 100%;
+            aspect-ratio: 1/1;
+            object-fit: cover;
+            border-radius: 10px;
+            display: block;
+        }
+		
+		#updateBox {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%); 
+            width: 35vw;
+            height: 85vh;
+            background-color: #111111;
+            color: #FFFFFF;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.7);
+            display: none;
+			flex-direction: column;
+            align-items: center;
+            justify-content: space-around;
+            flex-direction: column;
+            z-index: 9999;
+        }
+        #updateBox h2 {
+            font-size: 5vh
+        }
+        #updateBox hr {
+            margin-top: -20px;
+            width: 75%;
+            height: .9vh;
+            background-color: #FFFFFF;
+        }
+        .updEntry {
+            display: flex;
+            width: 75%;
+            height: 15vh;
+            background-color: #FF00FF;
+        }
+    </style>
+	<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+	<script>
+		
+		$(init);
+		
+		function init() {
+			$(".game-btn").click(clickFunc);
+			
+			if (localStorage.getItem("patchNotes") != "shown"){
+				$("#updateBox").css("display", "flex");
+				localStorage.setItem("patchNotes", "shown");
+			}
+			$("#closeButton").click(closePatchNotes);
+		}
+		
+		function clickFunc() {
+			let name = $(this).find(".game-title").text().trim();
+			let path = "Andys" + name + "/index.html";
+			window.open(path, "_self");
+		}
+		
+		function clickUpdFunc(name) {
+			let path = "Andys" + name + "/index.html";
+			window.open(path, "_self");
+		}
+		
+		function closePatchNotes() {
+			$("#updateBox").css("display", "none");
+		}
+		
+	</script>
+</head>
+
+<body>
+    <h1 id="tester">Big Andy's Games</h1>
+
+    <div id="box">
+        <div class="grid-header"><h2>Popular</h2><hr></div>
+        <button class="game-btn">
+            <div class="game-title">Snake</div>
+            <img src="Snake.jpg" alt="Snake">
+        </button>
+        <button class="game-btn">
+            <div class="game-title">Minesweeper</div>
+            <img src="Minesweeper.jpg" alt="Minesweeper">
+        </button>
+		<button class="game-btn">
+            <div class="game-title">Whack-A-Matt</div>
+            <img src="WhackMatt.jpg" alt="Minesweeper">
+        </button>
+		<button class="game-btn">
+            <div class="game-title">Wordle</div>
+            <img src="Wordle.jpg" alt="Wordle">
+        </button>
+		<div class="grid-header"><h2>Multiplayer</h2><hr></div>
+        <button class="game-btn">
+            <div class="game-title">Tic-Tac-Toe</div>
+            <img src="TicTacToe.jpg" alt="Tic Tac Toe">
+        </button>
+		<button class="game-btn">
+            <div class="game-title">Connect-4</div>
+            <img src="Connect4.jpg" alt="Connect 4">
+        </button>
+		<div class="grid-header"><h2>In Progress</h2><hr></div>
+        <button class="game-btn WIP">
+            <div class="game-title">Asteroids</div>
+            <img src="Asteroids.jpg" alt="Asteroids">
+        </button>
+		<button class="game-btn WIP" disabled>
+            <div class="game-title">Queue-Simulator</div>
+            <img src="QueueSimulator.jpg" alt="Queue Simulator">
+        </button>
+    </div>
+	<div class="grid-header"><br><br></div>
+	
+	<div id="updateBox">
+		<div id="updHeader" style="width: 100%; margin-top: -40px">
+			<h2>Patch Notes</h2>
+			<hr>
+		</div>
+        <div class="updEntry">
+            <img src="Asteroids.jpg" style="background-color: #111111; width: 15vh; height: 15vh; margin-left: 0; display: block;">
+            <div style="background-color: #222222; width: 100%; height: 100%; display: flex; flex-direction: column; gap: 0px; color: #FFF; justify-content: space-evenly">
+                <h3 style="margin: 0; font-size: 3vh;" class="gameTitle">Asteroids</h3>
+                <h5 style="margin: 0;">Shoot Asteroids and beat high scores<br>work in progress | expect bugs</h5>
+                <button style="margin-left: auto; margin-right: auto; width: 50%; " onclick="clickUpdFunc('Asteroids')">Play Now</button>
+            </div>
+        </div>
+		<div class="updEntry">
+            <div style="background-color: #222222; width: 100%; height: 100%; display: flex; flex-direction: column; gap: 0px; color: #FFF; justify-content: space-evenly">
+                <h3 style="margin: 0; font-size: 3vh;" class="gameTitle">Tic Tac Toe</h3>
+                <h5 style="margin: 0;">Fixed win conditions<br>Now placing anywhere won't auto trigger a win</h5>
+                <button style="margin-left: auto; margin-right: auto; width: 50%; " onclick="clickUpdFunc('Tic-Tac-Toe')">Play Now</button>
+            </div>
+			<img src="TicTacToe.jpg" style="background-color: #111111; width: 15vh; height: 15vh; margin-right: 0; display: block;">
+        </div>
+		<div class="updEntry">
+            <img src="Wordle.jpg" style="background-color: #111111; width: 15vh; height: 15vh; margin-left: 0; display: block;">
+            <div style="background-color: #222222; width: 100%; height: 100%; display: flex; flex-direction: column; gap: 0px; color: #FFF; justify-content: space-evenly">
+                <h3 style="margin: 0; font-size: 3vh;" class="gameTitle">Wordle</h3>
+                <h5 style="margin: 0;">Fixed bug allowing player to enter any keyboard key</h5>
+                <button style="margin-left: auto; margin-right: auto; width: 50%; " onclick="clickUpdFunc('Wordle')">Play Now</button>
+            </div>
+        </div>
+		
+		<div id="closeButton" style="background-color: #990000; position: absolute; top: 0; right: 0; display: flex">
+			<button style="width: 100%; height: 100%; background-color: #990000; color: #CCCCCC" onclick="closePatchNotes()">X</button>
+		</div>
+	</div>
+
+</body>
+</html>

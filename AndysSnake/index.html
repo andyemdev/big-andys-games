@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Big Andy's Snake</title>
+    <style>
+        body {
+            background-color: #222;
+            color: white;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin: 0;
+            padding: 0;
+        }
+
+        h1 {
+            font-size: 50px;
+            margin-top: 0px;
+            margin-bottom: -10px;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 10px;
+			position: relative;
+        }
+		#homeLink {
+			position: absolute;
+			left: 10px;
+			top: 10px;
+			width: 50px;
+			height: 50px;
+		}
+		#homeLink img {
+			width: 75px;
+			height: 75px;
+		}
+
+        #hud {
+            display: flex;
+            justify-content: center;
+        }
+
+        #box {
+            position: relative;
+            width: 75vh;
+            height: 75vh;
+            margin: 0 auto;
+            background-color: #333;
+        }
+
+        .snakePart, .snakePartAlt {
+            width: calc(75vh / 15);
+            height: calc(75vh / 15);
+            position: absolute;
+            border-radius: 3px;
+            transition: transform 135ms linear;
+        }
+
+        .snakePart {
+            background-color: var(--snake-main);
+        }
+		.snakePart img{
+			width: 100%;
+			height: 100%;
+		}
+
+        .snakePartAlt {
+            background-color: var(--snake-alt);
+        }
+		.snakePartAlt img{
+			width: 100%;
+			height: 100%;
+		}
+
+        .apple {
+            width: calc(75vh / 15);
+            height: calc(75vh / 15);
+            background-color: #F00;
+            position: absolute;
+            border-radius: 50%;
+        }
+		.apple img {
+            width: 100%;
+            height: 100%;
+        }
+
+        #endBox {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 70vh;
+            height: 40vh;
+            background-color: #FFFFFF;
+            color: #000000;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            z-index: 9999;
+        }
+        #endBox h3 {
+            font-size: 5vh;
+        }
+        #boxBox {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4vh
+        }
+        #boxBox h3, #boxBox h4 {
+            margin: 0;
+            padding: 0;
+        }
+        #closetBox {
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+        }
+        #tabBox {
+            position: absolute;
+            top: -45px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+        }
+
+        #tabBox .tabButton {
+            padding: 10px 20px;
+            font-size: 18px;
+            border-radius: 10px 10px 0 0;
+            border: none;
+            background-color: #ccc;
+            cursor: pointer;
+        }
+
+        #tabBox .activeTab {
+            background-color: #fff;
+            font-weight: bold;
+        }
+
+        #boxBox button {
+            padding: 10px 20px;
+            font-size: 3vh;
+            cursor: pointer;
+        }
+
+        #color {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        #colorBack, #colorNext {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+        }
+
+        #colorPreview {
+            position: relative;
+            width: 60px;
+            height: 60px;
+        }
+
+        .circle {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            position: absolute;
+        }
+
+        .circle2 {
+            background-color: #060;
+            bottom: 0;
+            left: 0;
+        }
+
+        .circle1 {
+            background-color: #090;
+            top: 0;
+            right: 0;
+            transform: translate(-10%, 10%);
+        }
+
+        #apples {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding-bottom: 20px
+        }
+
+        #appleBack, #appleNext {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+        }
+
+        #appleImgDiv {
+            position: relative;
+            width: 50px;
+            height: 50px;
+        }
+		
+		#appleImg {
+            width: 50px;
+            height: 50px;
+        }
+
+        #masks {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding-bottom: 20px
+        }
+
+        #maskBack, #maskNext {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+        }
+
+        #maskImgDiv {
+            position: relative;
+            width: 50px;
+            height: 50px;
+        }
+		
+		#maskImg {
+            width: 50px;
+            height: 50px;
+        }
+    </style>
+
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script>
+        $(init);
+
+        const playSize = 15;
+        const cell = 75 / 15;
+
+        const dirOffsets = {
+            up: [0, -1],
+            down: [0, 1],
+            left: [-1, 0],
+            right: [1, 0]
+        };
+
+        var snakeParts;
+        var snakeHead;
+        var snakeDir;
+        var apples;
+        var score;
+        var turnQueue;
+
+        var applesSetting = 1;
+        var maskSetting = 0;
+		
+		let isImageValid = false;
+
+		const testImg = new Image();
+		testImg.src = "apple1.png";
+
+		testImg.onload = () => {
+			isImageValid = true;
+		};
+
+		testImg.onerror = () => {
+			isImageValid = false;
+		};
+
+
+        function init() {
+            score = 0;
+            $("#endBox").css("display", "flex");
+            $("#playAgain").click(start);
+        }
+
+        function start() {
+            applyColor();
+            $("#endBox").css("display", "none");
+
+            $("#box").html("");
+            snakeParts = [];
+            apples = [];
+            turnQueue = [];
+            snakeDir = "up";
+
+            snakeHead = { x: 7, y: 7, div: makeSnakeDiv() };
+            snakeParts.push(snakeHead);
+            growSnake();
+			
+            if (maskSetting != 0) {
+                let src = maskTable[maskSetting].src
+
+                snakeHead.div.innerHTML = "<img src=" + src + ">";
+                snakeHead.div.style.backgroundColor = "transparent";
+            }
+
+            for (let i = 0; i < applesSetting; i++) spawnApple();
+        }
+
+        function makeSnakeDiv() {
+            let d = document.createElement("div");
+            d.className = snakeParts.length % 2 === 0 ? "snakePart" : "snakePartAlt";
+            $("#box").append(d);
+            return d;
+        }
+
+        function spawnApple() {
+            let randX, randY;
+            let randKey;
+            let takenTiles = [];
+
+            for (let i = 0; i < snakeParts.length; i++) {
+                takenTiles.push(snakeParts[i].x + "|" + snakeParts[i].y);
+            }
+
+            do {
+                randX = Math.floor(Math.random() * playSize);
+                randY = Math.floor(Math.random() * playSize);
+                randKey = randX + "|" + randY;
+            } while (takenTiles.includes(randKey) || apples.some(a => a.x + "|" + a.y === randKey));
+
+            let newApple = document.createElement("div");
+            newApple.className = "apple";
+            $("#box").append(newApple);
+
+            newApple.x = randX;
+            newApple.y = randY;
+            newApple.style.transform = `translate(${randX * cell}vh, ${randY * cell}vh)`;
+			if (isImageValid) {
+				$(newApple).html("<img src='apple1.png'>");
+				$(newApple).css("background-color", "transparent");
+			} else {
+				
+			}
+
+            apples.push(newApple);
+        }
+
+        function changeDir(dir) {
+            const opposite = {
+                up: "down",
+                down: "up",
+                left: "right",
+                right: "left"
+            };
+
+            let lastDir = turnQueue.length > 0 ? turnQueue[turnQueue.length - 1] : snakeDir;
+
+            if (dir == opposite[lastDir]) return;
+            if (dir == lastDir) return;
+
+            turnQueue.push(dir);
+
+            let headHolder = snakeParts[0].div;
+            let img = headHolder.querySelector("img");
+            if (img) {
+                let angle = 0;
+
+                switch (dir) {
+                    case "up": angle = 0; break;
+                    case "down": angle = 180; break;
+                    case "left": angle = 270; break;
+                    case "right": angle = 90; break;
+                }
+
+                img.style.transform = `rotate(${angle}deg)`;
+                img.style.transformOrigin = "center center";
+
+                $(headHolder).css("background-color", "transparent");
+            }
+        }
+
+        document.addEventListener("keydown", function(event) {
+            if (event.key === "w" || event.key === "ArrowUp") changeDir("up");
+            if (event.key === "a" || event.key === "ArrowLeft") changeDir("left");
+            if (event.key === "s" || event.key === "ArrowDown") changeDir("down");
+            if (event.key === "d" || event.key === "ArrowRight") changeDir("right");
+        });
+
+        function growSnake() {
+            let tail = snakeParts[snakeParts.length - 1];
+            let dx = 0, dy = 0;
+
+            if (snakeParts.length >= 2) {
+                let before = snakeParts[snakeParts.length - 2];
+                dx = tail.x - before.x;
+                dy = tail.y - before.y;
+            } else {
+                const rev = {
+                    up: [0, 1],
+                    down: [0, -1],
+                    left: [1, 0],
+                    right: [-1, 0]
+                };
+                [dx, dy] = rev[snakeDir];
+            }
+
+            let newX = tail.x + dx;
+            let newY = tail.y + dy;
+
+            let newPart = { x: newX, y: newY, div: makeSnakeDiv() };
+            newPart.div.style.transform = `translate(${newX * cell}vh, ${newY * cell}vh)`;
+            snakeParts.push(newPart);
+        }
+
+        function moveSnake() {
+            if (turnQueue.length > 0) {
+                snakeDir = turnQueue.shift();
+            }
+
+            for (let i = snakeParts.length - 1; i > 0; i--) {
+                snakeParts[i].x = snakeParts[i - 1].x;
+                snakeParts[i].y = snakeParts[i - 1].y;
+            }
+
+            let [dx, dy] = dirOffsets[snakeDir];
+            snakeHead.x += dx;
+            snakeHead.y += dy;
+
+            if (snakeHead.x < 0 || snakeHead.x >= playSize || snakeHead.y < 0 || snakeHead.y >= playSize) {
+                lose();
+                return;
+            }
+
+            for (let i = 0; i < snakeParts.length; i++) {
+                let p = snakeParts[i];
+                p.div.style.transform = `translate(${p.x * cell}vh, ${p.y * cell}vh)`;
+            }
+
+            for (let i = apples.length - 1; i >= 0; i--) {
+                let a = apples[i];
+                if (snakeHead.x === a.x && snakeHead.y === a.y) {
+                    a.remove();
+                    apples.splice(i, 1);
+                    growSnake();
+                    score++;
+                    $("#timer").text("score: " + score);
+                    if (score >= 223) { win(); return; }
+                    spawnApple();
+                }
+            }
+
+            for (let i = 1; i < snakeParts.length; i++) {
+                if (snakeParts[i].x === snakeHead.x && snakeParts[i].y === snakeHead.y) {
+                    lose();
+                }
+            }
+        }
+
+        setInterval(moveSnake, 135);
+
+        function spawnEndBox(won) {
+            $("#endBox").css("display", "flex");
+            $("#endBox h3").text(won ? "🎉 You Win! 🎉" : "💥 You Lost! 💥");
+        }
+
+        function lose() { init(); }
+        function win() { init(); }
+
+        const snakeColors = [
+            { main: "#060", alt: "#090"},
+            { main: "#33F", alt: "#F00"},
+            { main: "#007700", alt: "#CC0"},
+            { main: "#909", alt: "#CC0"},
+            { main: "#007700", alt: "#CC9"},
+            { main: "#808", alt: "#000"},
+            { main: "#0FF", alt: "#0AA" },
+            { main: "#F00", alt: "#A00" },
+            { main: "#55F", alt: "#11A" },
+            { main: "#FAA", alt: "#A77" },
+            { main: "#F99", alt: "#99F" },
+            { main: "#DDD", alt: "#999" },
+            { main: "#FFF", alt: "#000" },
+            { main: "#55F", alt: "#000" },
+            { main: "#F7F", alt: "#000" },
+            { main: "#F72", alt: "#000" }
+        ];
+
+        let currentColor = 0;
+
+        function nextColor() {
+            currentColor++;
+            if (currentColor > snakeColors.length - 1) currentColor = 0;
+
+            $(".circle1").css("background-color", snakeColors[currentColor].main);
+            $(".circle2").css("background-color", snakeColors[currentColor].alt);
+        }
+
+        function prevColor() {
+            currentColor--;
+            if (currentColor < 0) currentColor = snakeColors.length - 1;
+
+            $(".circle1").css("background-color", snakeColors[currentColor].main);
+            $(".circle2").css("background-color", snakeColors[currentColor].alt);
+        }
+
+        function applyColor() {
+            document.documentElement.style.setProperty("--snake-main", snakeColors[currentColor].main);
+            document.documentElement.style.setProperty("--snake-alt", snakeColors[currentColor].alt);
+        }
+		
+		function nextApple() {
+			if (applesSetting == 1) {
+				applesSetting = 3;
+			} else if (applesSetting == 3) {
+				applesSetting = 5;
+			} else {
+				applesSetting = 1;
+			}
+            $("#appleImg").attr("src", "apple" + applesSetting + ".png");
+            $("#appleImg").attr("alt", applesSetting);
+            $("#appleImg").attr("title", applesSetting + " apples spawning");
+		}
+		function prevApple() {
+			if (applesSetting == 1) {
+				applesSetting = 5;
+			} else if (applesSetting == 3) {
+				applesSetting = 1;
+			} else {
+				applesSetting = 3;
+			}
+            $("#appleImg").attr("src", "apple" + applesSetting + ".png");
+            $("#appleImg").attr("alt", applesSetting);
+            $("#appleImg").attr("title", applesSetting + " apples spawning");
+		}
+
+        function closetTab() {
+            $("#closetBox").css("display", "flex");
+            $("#boxBox").css("display", "none");
+        }
+        function playTab() {
+            $("#closetBox").css("display", "none");
+            $("#boxBox").css("display", "flex");
+        }
+
+        const maskTable = [
+            {src: "empty.png", name: "No Mask"},
+            {src: "boneHead.png", name: "BoneHead"},
+            {src: "lebron.png", name: "Lebron"},
+            {src: "nate.png", name: "Nate"}
+        ]
+        function nextMask() {
+            maskSetting++;
+            if (maskSetting > maskTable.length - 1) maskSetting = 0;
+
+            let src = maskTable[maskSetting].src
+            let name = maskTable[maskSetting].name
+
+            $("#maskImg").attr("src", src);
+            $("#maskImg").attr("alt", name);
+            $("#maskImg").attr("title", name);
+        }
+        function prevMask() {
+            maskSetting--;
+            if (maskSetting < 0) maskSetting = maskTable.length - 1;
+
+            let src = maskTable[maskSetting].src
+            let name = maskTable[maskSetting].name
+
+            $("#maskImg").attr("src", src);
+            $("#maskImg").attr("alt", name);
+            $("#maskImg").attr("title", name);
+        }
+    </script>
+</head>
+<body>
+    <h1><a href="../index.html" id="homeLink"><img src="../home.png"></a>Big Andy's Snake</h1>
+    <div id="hud">
+        <h2 id="timer">score: 0</h2>
+    </div>
+    <div id="box"></div>
+
+    <div id="endBox">
+        <div id="tabBox">
+            <button class="tabButton activeTab" onclick="playTab()">Play</button>
+            <button class="tabButton" onclick="closetTab()">Closet</button>
+        </div>
+        <div id="boxBox">
+
+            <h3>Big Andy's Snake</h3>
+
+            <h4>Apples:</h4>
+            <div id="apples">
+                <button id="appleBack" onclick="prevApple()">&lt;</button>
+                <div id="applePreview">
+                    <div class="appleImgDiv"><img src="apple1.png" alt="1" title="1 apple spawning" id="appleImg"></div>
+                    </div>
+                <button id="appleNext" onclick="nextApple()">&gt;</button>
+            </div>
+
+            <button id="playAgain">Play</button>
+        </div>
+
+        <div id="closetBox">
+            <h4>Color:</h4>
+            <div id="color">
+                <button id="colorBack" onclick="prevColor()">&lt;</button>
+                <div id="colorPreview">
+                    <div class="circle circle2"></div>
+                    <div class="circle circle1"></div>
+                </div>
+                <button id="colorNext" onclick="nextColor()">&gt;</button>
+            </div>
+
+            <h4>Mask:</h4>
+            <div id="masks">
+                <button id="maskBack" onclick="prevMask()">&lt;</button>
+                <div id="maskPreview">
+                    <div class="maskImgDiv"><img src="empty.png" alt="no mask" title="none" id="maskImg"></div>
+                </div>
+                <button id="maskNext" onclick="nextMask()">&gt;</button>
+            </div>
+
+        </div>
+    </div>
+</body>
+</html>
