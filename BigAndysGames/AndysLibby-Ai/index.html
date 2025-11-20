@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Big Andy's Libby AI</title>
+    <style>
+        body {
+            background-color: #222;
+            color: white;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin: 0;
+            padding: 0;
+        }
+
+        h1 {
+            font-size: 50px;
+            margin-top: 0px;
+            margin-bottom: -10px;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 10px;
+			position: relative;
+        }
+		#homeLink {
+			position: absolute;
+			left: 10px;
+			top: 10px;
+			width: 50px;
+			height: 50px;
+		}
+		#homeLink img {
+			width: 75px;
+			height: 75px;
+		}
+
+        h2 {
+            margin-bottom: 20px;
+        }
+
+        #hud {
+            display: flex;
+            justify-content: center;
+        }
+
+        #spacer {
+            margin-left: 10px;
+            margin-right: 10px;
+        }
+
+        #box {
+            position: relative;
+            width: 75vh;
+            height: 75vh;
+            margin: 0 auto;
+            background-color: #333;
+        }
+
+        .tile {
+            width: 6vh;
+            height: 6vh;
+            border: none;
+            cursor: pointer;
+            color: white;
+            font-weight: bold;
+            font-size: 30px;
+            transition: background-color 0.2s, transform 0.1s;
+            background-color: #666666;
+        }
+        .player {
+            width: 6vh;
+            height: 6vh;
+            border: none;
+            cursor: pointer;
+            color: white;
+            font-weight: bold;
+            font-size: 30px;
+            transition: background-color 0.2s, transform 0.1s;
+            background-color: #666666;
+        }
+
+        #endBox {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%); 
+            width: 45vw;
+            height: 20vw;
+            background-color: #FFFFFF;
+            color: #000000;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            z-index: 9999;
+        }
+        #endBox h3 {
+            margin: 10px 0;
+        }
+        #endBox h5 {
+            margin: 0px;
+        }
+        #endBox button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+    </style>
+
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script>
+        
+    </script>
+</head>
+<body>
+    <h1><a href="../index.html" id="homeLink"><img src="../home.png"></a>Big Andy's Libby AI</h1>
+    <div id="box"></div>
+	<div id="hud">
+        <h2 id="turn">Turn: Red</h2>
+    </div>
+    <div id="endBox">
+        <h3>? You Win! ?</h3>
+        <h5> seconds </h5>
+        <button id="playAgain">Play Again</button>
+    </div>
+</body>
+</html>

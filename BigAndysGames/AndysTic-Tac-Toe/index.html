@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Big Andy's Tic Tac Toe</title>
+	<meta charset="UTF-8">
+	<meta name="description" content="Play free local multiplayer Tic Tac Toe">
+	<meta name="keywords" content="Tic Tac Toe,Big Andy,Free,Javascript Game,Game">
+	<meta name="author" content="Big Andy">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<link rel="icon" type="image/png" href="favicon.png">
+    <style>
+        body {
+            background-color: #222;
+            color: white;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin: 0;
+            padding: 0;
+        }
+
+        h1 {
+            font-size: 50px;
+            margin-top: 0px;
+            margin-bottom: -10px;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 10px;
+			position: relative;
+        }
+		#homeLink {
+			position: absolute;
+			left: 10px;
+			top: 10px;
+			width: 50px;
+			height: 50px;
+		}
+		#homeLink img {
+			width: 75px;
+			height: 75px;
+		}
+
+        h2 {
+            margin-bottom: 20px;
+        }
+
+        #hud {
+            justify-content: center;
+        }
+
+        #spacer {
+            margin-left: 10px;
+            margin-right: 10px;
+        }
+
+        /* Center the game board */
+        #box {
+            display: grid;
+            grid-template-columns: repeat(3, 25vh);
+            gap: 0vh;
+            justify-content: center; /* horizontal centering */
+            margin: 0 auto; /* ensures centering */
+        }
+
+        .tile {
+            width: 25vh;
+            height: 25vh;
+            border: none;
+            cursor: pointer;
+            color: white;
+            font-weight: bold;
+            font-size: 67px;
+            transition: background-color 0.2s, transform 0.1s;
+            background-color: #333;
+        }
+        .altTile {
+            width: 25vh;
+            height: 25vh;
+            border: none;
+            cursor: pointer;
+            color: white;
+            font-weight: bold;
+            font-size: 67px;
+            transition: background-color 0.2s, transform 0.1s;
+            background-color: #666;
+        }
+
+        #endBox {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%); 
+        width: 45vw;
+        height: 20vw;
+        background-color: #FFFFFF;
+        color: #000000;
+        border-radius: 10px;
+        box-shadow: 0 0 20px rgba(0,0,0,0.7);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        z-index: 9999;
+    }
+    #endBox h3 {
+        margin: 10px 0;
+    }
+    #endBox h5 {
+        margin: 0px;
+    }
+    #endBox button {
+        padding: 10px 20px;
+        font-size: 16px;
+        cursor: pointer;
+    }
+
+    </style>
+
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script>
+        const gridSize = 3;
+		let playerTurn = "X";
+        let filledTiles = 0;
+
+        $(init)
+
+        function init() {
+			$("#endBox").css("display", "none");
+
+            drawGrid();
+			filledTiles = 0;
+			
+            $(".tile, .altTile").click(hitTile);			
+			
+			$("#playAgain").click(init);
+        }
+
+        function drawGrid() {
+            
+            let output = "";
+
+            for (let y = 0; y < gridSize; y++) {
+                for (let x = 0; x < gridSize; x++) {
+                    let key = x + "|" + y;
+                    if ((((y % 2) > 0) && ((x % 2) > 0)) || (((y % 2) == 0) && ((x % 2) == 0))) {
+                        output += `<button class='altTile' id='t-${x}-${y}' data-x='${x}' data-y='${y}'></button>`;
+                    } else {
+                        output += `<button class='tile' id='t-${x}-${y}' data-x='${x}' data-y='${y}'></button>`;
+                    }
+                }
+            }
+
+            $("#box").html(output);
+        }
+
+        function hitTile() {
+            const tile = $(this);
+            if (tile.text() != "") {
+                return;
+            }
+            filledTiles++;
+            if (filledTiles >= 9) {
+                drawBox();
+            }
+            
+			tile.text(playerTurn);
+			checkWin();
+            switchTurn();
+        }
+
+        function switchTurn() {
+            if (playerTurn == "X") {
+                playerTurn = "O";
+            } else {
+                playerTurn = "X";
+            }
+           $("#turn").text("Turn: " + playerTurn);
+        }
+
+        function checkWin() {
+			let topLeft = $("#t-0-0").text();
+			let topMid = $("#t-0-1").text();
+			let topRight = $("#t-0-2").text();
+			let midLeft = $("#t-1-0").text();
+			let midMid = $("#t-1-1").text();
+			let midRight = $("#t-1-2").text();
+			let bottomLeft = $("#t-2-0").text();
+			let bottomMid = $("#t-2-1").text();
+			let bottomRight = $("#t-2-2").text();
+
+			if (topLeft !== "" && topLeft == topMid && topMid == topRight) {
+				winBox(topLeft == "X");
+				return;
+			}
+			if (midLeft !== "" && midLeft == midMid && midMid == midRight) {
+				winBox(midLeft == "X");
+				return;
+			}
+			if (bottomLeft !== "" && bottomLeft == bottomMid && bottomMid == bottomRight) {
+				winBox(bottomLeft == "X");
+				return;
+			}
+
+			if (topLeft !== "" && topLeft == midLeft && midLeft == bottomLeft) {
+				winBox(topLeft == "X");
+				return;
+			}
+			if (topMid !== "" && topMid == midMid && midMid == bottomMid) {
+				winBox(topMid == "X");
+				return;
+			}
+			if (topRight !== "" && topRight == midRight && midRight == bottomRight) {
+				winBox(topRight == "X");
+				return;
+			}
+
+			if (topLeft !== "" && topLeft == midMid && midMid == bottomRight) {
+				winBox(topLeft == "X");
+				return;
+			}
+			if (topRight !== "" && topRight == midMid && midMid == bottomLeft) {
+				winBox(topRight == "X");
+				return;
+			}
+		}
+
+
+		function winBox(isX) {
+            $("#endBox").css("display", "flex");
+            // $("#endBox h5").text("score: " + score);
+            $("#endBox h3").text(isX ? "🎉 X Wins! 🎉" :  "🎉 O Wins! 🎉");
+        }
+        function drawBox() {
+            $("#endBox").css("display", "flex");
+            $("#endBox h3").text("Draw");
+        }
+
+    </script>
+</head>
+<body>
+    <h1><a href="../index.html" id="homeLink"><img src="../home.png"></a>Big Andy's Tic Tac Toe</h1>
+    <div id="hud">
+        <h2 id="turn">Turn: X</h2>
+    </div>
+    <div id="box"></div>
+    <div id="endBox">
+        <h3>🎉 X Wins! 🎉</h3>
+        <h5> Good Game! </h5>
+        <button id="playAgain">Play Again</button>
+    </div>
+</body>
+</html>

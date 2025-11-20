@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Big Andy's Block Blast</title>
+<style>
+html, body {
+    margin: 0;
+    padding: 0;
+    background: #222;
+    color: white;
+    font-family: Arial, sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow: hidden;
+}
+
+h1 {
+    margin: 10px 0 0 0;
+    font-size: 5vh;
+}
+
+#hud {
+    font-size: 3vh;
+    margin-bottom: 1vh;
+}
+
+#box {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    width: 80vmin;
+    height: 80vmin;
+    border: 2px solid #444;
+    background: #111;
+}
+
+.tile {
+    border: 1px solid #333;
+    background-color: #333;
+    transition: background-color 0.1s;
+}
+
+.filled {
+    background-color: var(--color, #1e90ff);
+}
+
+.highlight-valid {
+    background-color: rgba(0,255,0,0.5) !important;
+}
+
+.highlight-invalid {
+    background-color: rgba(255,0,0,0.5) !important;
+}
+
+#nextParts {
+    display: flex;
+    justify-content: center;
+    gap: 3vmin;
+    margin-top: 1.5vh;
+}
+
+.piece {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    width: 18vmin;
+    height: 18vmin;
+    cursor: pointer;
+    background: transparent;
+    touch-action: none;
+    position: relative;
+}
+
+.cell {
+    width: 100%;
+    aspect-ratio: 1/1;
+    background: transparent;
+    border-radius: 4px;
+}
+
+.cell.filled {
+    background-color: var(--color, #1e90ff);
+}
+
+#endBox {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 60vmin;
+    height: 30vmin;
+    background: #fff;
+    color: #000;
+    border-radius: 10px;
+    box-shadow: 0 0 20px rgba(0,0,0,0.7);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+}
+
+#endBox button {
+    padding: 10px 20px;
+    font-size: 16px;
+    cursor: pointer;
+    margin-top: 10px;
+}
+</style>
+</head>
+<body>
+<h1>Big Andy's Block Blast</h1>
+<div id="hud">Score: <span id="score">0</span></div>
+<div id="box"></div>
+<div id="nextParts"></div>
+<div id="endBox">
+    <h3>Game Over!</h3>
+    <h4 id="finalScore"></h4>
+    <button id="playAgain">Play Again</button>
+</div>
+
+<script>
+const gridSize = 8;
+const colors = ["#ff595e","#ffca3a","#8ac926","#1982c4","#6a4c93"];
+const pieces = [
+    ["0|0"], ["0|0","1|0"], ["0|0","0|1"],
+    ["0|0","1|0","0|1","1|1"], ["0|0","1|0","2|0"], ["0|0","0|1","0|2"],
+    ["0|0","0|1","1|1"], ["0|0","1|0","2|0","1|1"], ["0|0","1|0","1|1"]
+];
+
+let grid = [];
+let score = 0;
+let piecesOnDeck = [];
+let draggingPiece = null;
+let draggingPieceIndex = null;
+
+const box = document.getElementById("box");
+
+function initGame(){
+    grid = Array.from({length:gridSize},()=>Array(gridSize).fill(0));
+    score = 0;
+    piecesOnDeck = [randomPiece(), randomPiece(), randomPiece()];
+    drawGrid();
+    drawNextPieces();
+    updateScore();
+    document.getElementById("endBox").style.display = "none";
+}
+
+function randomPiece(){
+    return {shape: pieces[Math.floor(Math.random()*pieces.length)], color: colors[Math.floor(Math.random()*colors.length)]};
+}
+
+function drawGrid(){
+    box.innerHTML = "";
+    for(let y=0;y<gridSize;y++){
+        for(let x=0;x<gridSize;x++){
+            const tile = document.createElement("div");
+            tile.className = "tile";
+            if(grid[y][x]) {
+                tile.classList.add("filled");
+                tile.style.setProperty("--color", grid[y][x]);
+            }
+            tile.dataset.x = x;
+            tile.dataset.y = y;
+            tile.addEventListener("mouseenter", ()=>{ if(draggingPiece) showHighlights(x,y); });
+            tile.addEventListener("click", ()=>{ if(draggingPiece) { placePiece(x,y); draggingPiece = null; clearHighlights(); } });
+            box.appendChild(tile);
+        }
+    }
+}
+
+function drawNextPieces(){
+    const container = document.getElementById("nextParts");
+    container.innerHTML = "";
+    piecesOnDeck.forEach((p,i)=>{
+        const div = document.createElement("div");
+        div.className = "piece";
+        div.style.setProperty("--color", p.color);
+        for(let j=0;j<16;j++){
+            const cell = document.createElement("div");
+            cell.className = "cell";
+            div.appendChild(cell);
+        }
+        p.shape.forEach(coord=>{
+            const [dx,dy] = coord.split("|").map(Number);
+            div.children[dy*4+dx].classList.add("filled");
+        });
+        div.addEventListener("mousedown", ()=>{ draggingPiece = p; draggingPieceIndex = i; });
+        div.addEventListener("touchstart", ()=>{ draggingPiece = p; draggingPieceIndex = i; });
+        container.appendChild(div);
+    });
+}
+
+function showHighlights(tileX,tileY){
+    clearHighlights();
+    const coords = draggingPiece.shape.map(p=>{
+        const [dx,dy] = p.split("|").map(Number);
+        return [tileX+dx, tileY+dy];
+    });
+    const valid = canPlace(coords);
+    coords.forEach(([cx,cy])=>{
+        const tile = document.querySelector(`.tile[data-x='${cx}'][data-y='${cy}']`);
+        if(tile) tile.classList.add(valid?"highlight-valid":"highlight-invalid");
+    });
+}
+
+function clearHighlights(){
+    document.querySelectorAll(".tile").forEach(t=>t.classList.remove("highlight-valid","highlight-invalid"));
+}
+
+function canPlace(coords){
+    return coords.every(([cx,cy])=>cx>=0&&cy>=0&&cx<gridSize&&cy<gridSize&&!grid[cy][cx]);
+}
+
+function placePiece(x,y){
+    const coords = draggingPiece.shape.map(p=>{
+        const [dx,dy] = p.split("|").map(Number);
+        return [x+dx, y+dy];
+    });
+    if(!canPlace(coords)) return;
+    coords.forEach(([cx,cy])=>grid[cy][cx] = draggingPiece.color);
+    score += coords.length;
+    clearLines();
+    piecesOnDeck[draggingPieceIndex] = randomPiece();
+    drawGrid();
+    drawNextPieces();
+    updateScore();
+    if(!anyPlacementPossible()) gameOver();
+}
+
+function clearLines(){
+    let cleared = 0;
+    for(let y=0;y<gridSize;y++){
+        if(grid[y].every(v=>v)) { grid[y].fill(0); cleared++; }
+    }
+    for(let x=0;x<gridSize;x++){
+        if(grid.every(r=>r[x])) { for(let y=0;y<gridSize;y++) grid[y][x] = 0; cleared++; }
+    }
+    score += cleared*10;
+}
+
+function anyPlacementPossible(){
+    return piecesOnDeck.some(p=>{
+        for(let y=0;y<gridSize;y++){
+            for(let x=0;x<gridSize;x++){
+                const coords = p.shape.map(c=>{
+                    const [dx,dy] = c.split("|").map(Number);
+                    return [x+dx,y+dy];
+                });
+                if(canPlace(coords)) return true;
+            }
+        }
+        return false;
+    });
+}
+
+function updateScore(){ document.getElementById("score").textContent = score; }
+function gameOver(){
+    document.getElementById("endBox").style.display = "flex";
+    document.getElementById("finalScore").textContent = "Final Score: "+score;
+}
+
+document.getElementById("playAgain").addEventListener("click", initGame);
+initGame();
+</script>
+</body>
+</html>
